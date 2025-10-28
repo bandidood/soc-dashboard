@@ -1,0 +1,42 @@
+name: soc-dashboard
+services:
+  - name: redis
+    image: redis:7-alpine
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    
+  - name: backend
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - REDIS_URL=redis://redis:6379
+      - FRONTEND_URL=https://soc-dashboard.johann-lebel.fr
+      - LOG_LEVEL=info
+    depends_on:
+      - redis
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      
+  - name: frontend
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    environment:
+      - VITE_API_URL=https://soc-dashboard.johann-lebel.fr
+      - VITE_SOCKET_URL=https://soc-dashboard.johann-lebel.fr
+    depends_on:
+      - backend
+    domains:
+      - soc-dashboard.johann-lebel.fr
+    ports:
+      - 80:80
+
+volumes:
+  - redis-data
