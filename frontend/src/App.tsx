@@ -21,10 +21,15 @@ function App() {
   const fetchSummary = async () => {
     try {
       const response = await fetch(`${API_URL}/api/analytics/summary?timeRange=${timeRange}`);
-      const data = await response.json();
-      setSummary(data);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const result = await response.json();
+      // Handle new API response structure
+      setSummary(result.success ? result.data : result);
     } catch (error) {
       console.error('Error fetching summary:', error);
+      // Keep previous summary on error
     }
   };
 
